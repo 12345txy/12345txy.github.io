@@ -27,6 +27,7 @@ import markdown
 ROOT = Path(__file__).resolve().parents[1]
 NOTES = ROOT / "blog"
 LEGACY = ROOT / "notes"  # old URLs (the blog was called Notes); keep redirect stubs so links never 404
+LEGACY_SLUGS = {"vllm-prefix-cache-silent-bug"}  # posts published before the rename
 HLJS = "https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0"
 
 
@@ -172,6 +173,8 @@ def write_legacy_redirects(notes):
     keep = {"index.html"}
     (LEGACY / "index.html").write_text(redirect_page("../blog/index.html"), encoding="utf-8")
     for note in notes:
+        if note["slug"] not in LEGACY_SLUGS:
+            continue
         name = f"{note['slug']}.html"
         (LEGACY / name).write_text(redirect_page(f"../blog/{name}"), encoding="utf-8")
         keep.add(name)

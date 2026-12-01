@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="在 Terminal-Bench 2.1 上评测时，Terminus-2 的上下文摘要一次都没来得及触发，长任务写满上下文后空转到超时，看起来却像“模型太慢”。根因是 max_input_tokens 填了模型窗口，再叠加 tokenizer 计数偏差。">
+  <title>上下文上限别直接填模型窗口：Terminus-2 摘要机制失效的一次排查 · Xinyu Tan</title>
+  <link rel="icon" href="../assets/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="../assets/style.css?v=5b36a86383">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" onload="hljs.highlightAll()"></script>
+</head>
+<body class="note-page">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="../index.html"><img class="brand-mark" src="../assets/favicon.svg" alt="" width="26" height="26">Xinyu Tan</a>
+      <nav aria-label="Main navigation">
+        <a href="../index.html#about">About</a>
+        <a href="../index.html#news">News</a>
+        <a href="../index.html#experience">Experience</a>
+        <a href="../index.html#publications">Publications</a>
+        <a href="../index.html#awards">Awards</a>
+        <a href="../blog/index.html" aria-current="page">Blog</a>
+      </nav>
+    </div>
+  </header>
+  <main class="article">
+    <p class="article-back"><a href="index.html">← Blog</a></p>
+    
+    <h1>上下文上限别直接填模型窗口：Terminus-2 摘要机制失效的一次排查</h1>
+    <p class="article-meta"><time datetime="2026-11-30">2026-11-30</time><span>5 min</span><span class="note-tag">Agents</span><span class="note-tag">Terminal-Bench</span><span class="note-tag">Evaluation</span><span class="note-tag">Debugging</span></p>
+    <div class="article-body">
+<blockquote>
+<p><strong>TL;DR</strong> 用 Harbor 的 Terminus-2 在 Terminal-Bench 2.1 上评测自部署的模型时，我把 <code>max_input_tokens</code> 填成了模型的上下文窗口 262,144。但服务端要给生成留出 <code>max_tokens</code>，真正能接受的输入只有 229,376；而且 Terminus-2 用 tiktoken 数 token，比模型自己的 tokenizer 少数 7%–25%。两件事叠在一起，<strong>主动摘要永远来不及触发</strong>，长任务一写满上下文就进入“请求失败 → 回退 → 再失败”的循环，最后被记成超时。把上限改成 180,000 之后，空转的 trial 从几十个降到 1 个，同一个模型的分数涨了约 5 分。</p>
+</blockquote>
+<h2 id="_1">背景<a class="headerlink" href="#_1">#</a></h2>
+<p>Terminal-Bench 2.1 有 89 个终端任务，每个任务有几十分钟到几小时的时限。我用的 agent 是 Harbor 自带的 <strong>Terminus-2</strong>：模型每一轮输出一段 JSON（思考、要敲的命令、等待时长），由 harness 通过 tmux 发给容器，再把终端输出贴回对话。</p>
+<p>长任务的对话会越来越长，所以 Terminus-2 内置了上下文管理（默认开启）：</p>
+<ul>
+<li><strong>主动摘要</strong>：每轮开始前估算当前对话的 token 数，当剩余空间 <code>max_input_tokens − 当前长度</code> 小于一个阈值（默认 8,000）时，先把历史压缩成摘要，再继续。</li>
+<li><strong>被动回退</strong>：如果请求因为上下文超长被服务端拒绝，就删掉一部分历史，再尝试生成摘要；摘要也失败的话，还有更短的摘要和最终兜底。</li>
+</ul>
+<p><code>max_input_tokens</code> 从模型信息里读。自部署的模型 litellm 不认识，需要自己通过 agent 参数传进去。我传的是：</p>
+<pre><code class="language-bash">--ak 'model_info={&quot;max_input_tokens&quot;:262144,&quot;max_output_tokens&quot;:32768}'
+--ak 'llm_call_kwargs={&quot;max_tokens&quot;:32768, ...}'
+</code></pre>
+<p>262,144 是模型的原生窗口，看上去理所当然。</p>
+<h2 id="gpu">现象：一部分任务“超时”，但 GPU 很闲<a class="headerlink" href="#gpu">#</a></h2>
+<p>评测结果里超时占了大头。一开始我以为就是模型解码慢，但翻轨迹发现有一类 trial 很奇怪：</p>
+<ul>
+<li>前面几十轮都正常，某一轮之后，模型的每次调用都<strong>返回 0 个 token</strong>；</li>
+<li>日志里每一轮都是同样的模式：上下文超长错误 → 尝试摘要 → 失败 → 继续下一轮；</li>
+<li>这种状态一直持续到任务时限用完，最后被记成 <code>AgentTimeoutError</code>。</li>
+</ul>
+<p>在评测汇总里，这和“模型太慢没做完”完全没法区分。</p>
+<h2 id="_2">根因一：输入上限不等于模型窗口<a class="headerlink" href="#_2">#</a></h2>
+<p>vLLM 检查请求时，要求 <strong>prompt 长度 + max_tokens ≤ max_model_len</strong>。我设了 <code>max_tokens = 32768</code>，所以 prompt 超过</p>
+<pre><code class="language-text">262,144 − 32,768 = 229,376
+</code></pre>
+<p>就会直接返回 400。</p>
+<p>而 Terminus-2 认为上限是 262,144，要到剩余空间不足 8,000，也就是<strong>约 254k</strong> 时才会主动摘要。中间这 25k 的区间里，请求已经被服务端拒绝了，主动摘要永远来不及触发。</p>
+<p>被动回退也救不回来：它按 262,144 计算“删到还剩多少空间”，删完之后的对话仍然超过 229k，于是完整摘要请求同样超长失败。短摘要那一步能发出去，但模型的思考很长，32k 的输出预算被思考用完、被截断，拿不到可用的摘要。最终兜底又拿着没缩短的对话去请求，再次失败。这一轮就这么过去，下一轮重来一遍。</p>
+<h2 id="agent-token">根因二：agent 数的 token 和模型数的不一样<a class="headerlink" href="#agent-token">#</a></h2>
+<p>把上限改成 229,376 减一点余量就够了吗？还不够。</p>
+<p>Terminus-2 估算长度用的是 litellm 的 <code>token_counter</code>。对于 <code>hosted_vllm/...</code> 这种它不认识的模型，会退回 tiktoken。我抓了一批长轨迹，对比 litellm 的计数和 vLLM 返回的真实 <code>prompt_tokens</code>：</p>
+<table>
+<thead>
+<tr>
+<th>负载</th>
+<th>litellm 计数 / 真实 token 数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>一组 Terminal-Bench 长轨迹</td>
+<td>0.82 – 0.93</td>
+</tr>
+<tr>
+<td>另一个终端评测集上的个别轨迹</td>
+<td>低至约 0.75</td>
+</tr>
+</tbody>
+</table>
+<p>也就是说，agent 以为还剩 8k 空间的时候，真实长度可能已经多出了好几万。终端输出里有大量路径、日志、十六进制、非英文字符，这类文本上不同 tokenizer 的差异尤其大。</p>
+<pre><code class="language-python">import litellm, requests
+
+def ratio(messages):
+    est = litellm.token_counter(model=&quot;hosted_vllm/my-model&quot;, messages=messages)
+    r = requests.post(f&quot;{BASE}/v1/chat/completions&quot;,
+                      json={&quot;model&quot;: &quot;my-model&quot;, &quot;messages&quot;: messages, &quot;max_tokens&quot;: 1})
+    return est / r.json()[&quot;usage&quot;][&quot;prompt_tokens&quot;]
+</code></pre>
+<h2 id="_3">修复：按“触发点 + 一轮增量”倒推上限<a class="headerlink" href="#_3">#</a></h2>
+<p>要保证的是：<strong>主动摘要触发时，真实长度再加上下一轮的输入，仍然在服务端的上限之内。</strong></p>
+<p>设 agent 的上限为 <em>M</em>，计数偏差为 <em>r</em>（取保守的 0.8），一轮终端观测最多约 4k token（Terminus-2 会把单次输出截断到约 10KB）：</p>
+<pre><code class="language-text">(M − 8,000) / 0.8 + 4,000 ≤ 229,376   ⇒   M ≲ 188,000
+</code></pre>
+<p>最后取了 <strong>M = 180,000</strong>，再多留一点余量。注意不能简单地设成 229,376 或 220,000：按 220,000 算，主动摘要要到真实长度约 258k 甚至更高才触发，还是会撞墙。</p>
+<pre><code class="language-bash">--ak 'model_info={&quot;max_input_tokens&quot;:180000,&quot;max_output_tokens&quot;:32768}'
+</code></pre>
+<h2 id="_4">效果<a class="headerlink" href="#_4">#</a></h2>
+<p>同样的 89 题、同一个基座模型和两个微调版本，每个模型跑两轮：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>旧设置（262,144）</th>
+<th>新设置（180,000）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>写满上下文后空转到超时的 trial</td>
+<td>2 / 22 / 14</td>
+<td>0 / 0 / 1</td>
+</tr>
+<tr>
+<td>基座模型通过率</td>
+<td>67.4%</td>
+<td>72.5%</td>
+</tr>
+</tbody>
+</table>
+<p>（空转 trial 按基座 / 微调 A / 微调 B 列出，每个模型约 178 个 trial。）</p>
+<p>修复后，触发过摘要的 trial 有 15–34 个，而所有请求里 prompt 最长的一次是 228,816 token，离 229,376 只差几百。这说明 0.8 的保守系数并不多余。</p>
+<p>剩下那 1 个空转的 trial 暴露了第二层问题：Terminus-2 的摘要分三步——先让模型写摘要，再由一个“新 agent”根据摘要提问，最后让原 agent 回答这些问题。<strong>第三步的 prompt 是完整历史加上摘要和问题</strong>，比触发摘要时的对话还长。那条轨迹的计数比例低到约 0.77，第三步每次都超限，于是又回到了循环里。</p>
+<p>需要说明的是，前后两次评测的推理硬件和投机解码设置也有变化，分数提升不能全部归因于这个修复；但空转 trial 的消失是直接证据。</p>
+<h2 id="_5">经验<a class="headerlink" href="#_5">#</a></h2>
+<ol>
+<li><strong>agent 的“输入上限”应该是 <code>max_model_len − max_tokens</code>，不是模型窗口。</strong> 这两个数在推理框架里分开配置，在 agent 框架里却常常被当成一个数。</li>
+<li><strong>跨 tokenizer 的计数要实测比例，再留余量。</strong> 只要 agent 和模型用的不是同一个 tokenizer，所有基于 token 数的阈值都是估算值；终端输出、代码这类文本偏差更大。</li>
+<li><strong>摘要本身也需要上下文空间。</strong> 生成摘要的请求要带上完整历史，有些实现还会多轮问答。触发点必须给这些请求留出余地，而不是等到快满了才压缩。</li>
+<li><strong>把“空转”变成可统计的指标。</strong> 超时是一个混合了“慢”和“卡死”的标签。统计每个 trial 中 0-token 调用和上下文超长错误的次数，几分钟就能把卡死的 trial 从超时里分出来。</li>
+<li><strong>改了 harness 配置，就全部重跑。</strong> 旧结果里卡死的比例因模型而异（输出越长、越容易写满上下文的模型受影响越大），新旧结果混着比较会得出错误的模型排序。</li>
+</ol>
+<p><em>注：以上基于 Harbor 0.25 自带的 Terminus-2 和 vLLM；不同版本的默认阈值和回退逻辑可能不同，以源码为准。</em></p>
+    </div>
+  </main>
+  <footer class="note-footer"><a href="../index.html">← Xinyu Tan</a><span>© Xinyu Tan</span></footer>
+</body>
+</html>

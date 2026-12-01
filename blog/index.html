@@ -26,8 +26,9 @@
   </header>
   <main class="article">
     <h1>Blog</h1>
-    <p class="article-meta">Lessons from training, serving and evaluating LLMs. 实习中踩过的坑与工程经验。<span>1 post</span></p>
+    <p class="article-meta">Lessons from training, serving and evaluating LLMs. 实习中踩过的坑与工程经验。<span>2 posts</span></p>
     <ul class="notes-list">
+<li><time>2026-11-30</time><div><a class="note-title" href="terminus2-context-summarization.html">上下文上限别直接填模型窗口：Terminus-2 摘要机制失效的一次排查</a><span class="note-lang">中文</span><p class="note-summary">在 Terminal-Bench 2.1 上评测时，Terminus-2 的上下文摘要一次都没来得及触发，长任务写满上下文后空转到超时，看起来却像“模型太慢”。根因是 max_input_tokens 填了模型窗口，再叠加 tokenizer 计数偏差。</p><p class="note-tags"><span class="note-tag">Agents</span><span class="note-tag">Terminal-Bench</span><span class="note-tag">Evaluation</span><span class="note-tag">Debugging</span></p></div></li>
 <li><time>2026-11-26</time><div><a class="note-title" href="vllm-prefix-cache-silent-bug.html">评测分数别急着信：一次 vLLM 前缀缓存导致的静默错误</a><span class="note-lang">中文</span><p class="note-summary">多轮 Agent 评测里，模型在第二轮突然“忘了任务”，却没有任何报错。用 cache_salt 做对照、抓真实请求重放，最终定位到解码阶段写入的缓存块。</p><p class="note-tags"><span class="note-tag">vLLM</span><span class="note-tag">Inference</span><span class="note-tag">Evaluation</span><span class="note-tag">Debugging</span></p></div></li>
     </ul>
   </main>
