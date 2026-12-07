@@ -28,10 +28,10 @@
         }
       ],
       "citations": {
-        "count": 254,
+        "count": 278,
         "source": "OpenAlex",
         "url": "https://openalex.org/W4403346161",
-        "checkedAt": "2026-12-01"
+        "checkedAt": "2026-12-07"
       },
       "topic": "multimodal",
       "venueLabel": "ICML 2025",
@@ -65,10 +65,10 @@
         }
       ],
       "citations": {
-        "count": 89,
+        "count": 96,
         "source": "OpenAlex",
         "url": "https://openalex.org/W7162690279",
-        "checkedAt": "2026-12-01"
+        "checkedAt": "2026-12-07"
       },
       "topic": "agents",
       "venueLabel": "arXiv 2026",
@@ -109,10 +109,10 @@
         }
       ],
       "citations": {
-        "count": 3,
+        "count": 4,
         "source": "OpenAlex",
         "url": "https://openalex.org/W4417010769",
-        "checkedAt": "2026-12-01"
+        "checkedAt": "2026-12-07"
       },
       "topic": "compression",
       "venueLabel": "arXiv 2025",
@@ -149,7 +149,7 @@
         "count": 0,
         "source": "OpenAlex",
         "url": "https://openalex.org/W7204216685",
-        "checkedAt": "2026-12-01"
+        "checkedAt": "2026-12-07"
       },
       "topic": "agents",
       "venueLabel": "arXiv 2026",
