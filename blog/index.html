@@ -8,31 +8,57 @@
   <link rel="icon" href="../assets/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="../assets/style.css?v=4fa9a6f5c0">
+  <link rel="stylesheet" href="../assets/style.css?v=c35e59c857">
+  <script defer src="../assets/site.js?v=b9b53e32a4"></script>
 </head>
-<body class="note-page">
+<body class="blog-page">
+  <a href="#content" class="skip-link"><span class="en">Skip to content</span><span class="zh">跳到正文</span></a>
   <header class="topbar">
-    <div class="topbar-inner">
-      <a class="brand" href="../index.html"><img class="brand-mark" src="../assets/favicon.svg" alt="" width="26" height="26">Xinyu Tan</a>
-      <nav aria-label="Main navigation">
-        <a href="../index.html#about">About</a>
-        <a href="../index.html#news">News</a>
-        <a href="../index.html#experience">Experience</a>
-        <a href="../index.html#publications">Publications</a>
-        <a href="../index.html#awards">Awards</a>
-        <a href="../portfolio/">AI Portfolio</a>
-        <a href="../blog/index.html" aria-current="page">Blog</a>
+    <div class="wrap topbar-inner">
+      <a class="brand" href="../index.html#about"><img src="../assets/favicon.svg" alt="" width="32" height="32">Xinyu Tan</a>
+      <nav id="navigation" aria-label="Main navigation">
+        <a href="../index.html#about"><span class="en">About</span><span class="zh">关于</span></a>
+        <a href="../index.html#news"><span class="en">News</span><span class="zh">动态</span></a>
+        <a href="../index.html#experience"><span class="en">Experience</span><span class="zh">经历</span></a>
+        <a href="../index.html#publications"><span class="en">Publications</span><span class="zh">论文</span></a>
+        <a href="../index.html#awards"><span class="en">Awards</span><span class="zh">荣誉</span></a>
+        <a href="../portfolio/"><span class="en">AI Portfolio</span><span class="zh">个人AI作品集</span></a>
+        <a href="../blog/index.html" aria-current="page"><span class="en">Blog</span><span class="zh">博客</span></a>
       </nav>
+      <button class="locale" id="language" type="button" aria-label="切换到中文"><svg aria-hidden="true"><use href="../assets/ui.svg#globe"/></svg><span class="en">中文</span><span class="zh">EN</span></button>
+      <button class="nav-toggle" type="button" aria-controls="navigation" aria-expanded="false" aria-label="Menu"><span></span><span></span></button>
     </div>
   </header>
-  <main class="article">
-    <h1>Blog</h1>
-    <p class="article-meta">Lessons from training, serving and evaluating LLMs. 实习中踩过的坑与工程经验。<span>2 posts</span></p>
+  <main class="wrap notebook" id="content">
+    <div class="page-title">
+      <h1><span class="en">Blog</span><span class="zh">博客</span></h1>
+      <p><span class="en">Field notes on training, serving and evaluating language models.</span><span class="zh">记录大模型训练、推理部署和评测中的工程实践。</span></p>
+    </div>
     <ul class="notes-list">
-<li><time>2026-11-30</time><div><a class="note-title" href="terminus2-context-summarization.html">上下文上限别直接填模型窗口：Terminus-2 摘要机制失效的一次排查</a><span class="note-lang">中文</span><p class="note-summary">在 Terminal-Bench 2.1 上评测时，Terminus-2 的上下文摘要一次都没来得及触发，长任务写满上下文后空转到超时，看起来却像“模型太慢”。根因是 max_input_tokens 填了模型窗口，再叠加 tokenizer 计数偏差。</p><p class="note-tags"><span class="note-tag">Agents</span><span class="note-tag">Terminal-Bench</span><span class="note-tag">Evaluation</span><span class="note-tag">Debugging</span></p></div></li>
-<li><time>2026-11-26</time><div><a class="note-title" href="vllm-prefix-cache-silent-bug.html">评测分数别急着信：一次 vLLM 前缀缓存导致的静默错误</a><span class="note-lang">中文</span><p class="note-summary">多轮 Agent 评测里，模型在第二轮突然“忘了任务”，却没有任何报错。用 cache_salt 做对照、抓真实请求重放，最终定位到解码阶段写入的缓存块。</p><p class="note-tags"><span class="note-tag">vLLM</span><span class="note-tag">Inference</span><span class="note-tag">Evaluation</span><span class="note-tag">Debugging</span></p></div></li>
+      <li>
+        <a class="post" href="terminus2-context-summarization.html">
+          <time>2026-11-30</time>
+          <div lang="zh-CN">
+            <h2>上下文上限别直接填模型窗口：Terminus-2 摘要机制失效的一次排查</h2>
+            <p>在 Terminal-Bench 2.1 上评测时，Terminus-2 的上下文摘要一次都没来得及触发，长任务写满上下文后空转到超时，看起来却像“模型太慢”。根因是 max_input_tokens 填了模型窗口，再叠加 tokenizer 计数偏差。</p>
+            <div class="metadata"><span class="en">5 min read</span><span class="zh">约 5 分钟</span><span class="note-tag">Agents</span><span class="note-tag">Terminal-Bench</span><span class="note-tag">Evaluation</span><span class="note-tag">Debugging</span></div>
+          </div>
+          <svg aria-hidden="true"><use href="../assets/ui.svg#diagonal"/></svg>
+        </a>
+      </li>
+      <li>
+        <a class="post" href="vllm-prefix-cache-silent-bug.html">
+          <time>2026-11-26</time>
+          <div lang="zh-CN">
+            <h2>评测分数别急着信：一次 vLLM 前缀缓存导致的静默错误</h2>
+            <p>多轮 Agent 评测里，模型在第二轮突然“忘了任务”，却没有任何报错。用 cache_salt 做对照、抓真实请求重放，最终定位到解码阶段写入的缓存块。</p>
+            <div class="metadata"><span class="en">4 min read</span><span class="zh">约 4 分钟</span><span class="note-tag">vLLM</span><span class="note-tag">Inference</span><span class="note-tag">Evaluation</span><span class="note-tag">Debugging</span></div>
+          </div>
+          <svg aria-hidden="true"><use href="../assets/ui.svg#diagonal"/></svg>
+        </a>
+      </li>
     </ul>
   </main>
-  <footer class="note-footer"><a href="../index.html">← Xinyu Tan</a><span>© Xinyu Tan</span></footer>
+  <footer class="wrap foot"><a href="../">← Xinyu Tan</a><span>© Xinyu Tan</span></footer>
 </body>
 </html>
