@@ -12,6 +12,7 @@ on:
       - index.html
       - assets/**
       - blog/**
+      - portfolio/**
   schedule:
     - cron: '17 0 * * 1'
   workflow_dispatch:
@@ -56,7 +57,7 @@ jobs:
       - name: Stage public files
         run: |
           mkdir -p "$RUNNER_TEMP/homepage"
-          cp -R index.html assets data "$RUNNER_TEMP/homepage/"
+          cp -R index.html assets data portfolio "$RUNNER_TEMP/homepage/"
           mkdir -p "$RUNNER_TEMP/homepage/blog"
           cp blog/*.html "$RUNNER_TEMP/homepage/blog/"
           mkdir -p "$RUNNER_TEMP/homepage/notes"

@@ -2,15 +2,25 @@ document.documentElement.classList.add('js');
 
 const languageButton = document.getElementById('language');
 const portrait = document.querySelector('.avatar');
-const englishAlt = portrait.alt;
+const englishAlt = portrait?.alt;
+
+// Older links pointed to a section of the homepage.
+const portfolioLink = document.querySelector('nav a[data-portfolio]');
+if (portfolioLink) {
+  function openLegacyPortfolio() {
+    if (location.hash === '#ai-portfolio') location.replace(portfolioLink.href);
+  }
+  openLegacyPortfolio();
+  window.addEventListener('hashchange', openLegacyPortfolio);
+}
 
 function showLanguage(language) {
   const chinese = language === 'zh-CN';
   document.documentElement.lang = chinese ? 'zh-CN' : 'en';
   languageButton.setAttribute('aria-label', chinese ? 'Switch to English' : '切换到中文');
-  portrait.alt = chinese ? portrait.dataset.altZh : englishAlt;
+  if (portrait) portrait.alt = chinese ? portrait.dataset.altZh : englishAlt;
   document.querySelector('nav').setAttribute('aria-label', chinese ? '主导航' : 'Main navigation');
-  document.querySelector('.filters').setAttribute('aria-label', chinese ? '筛选论文' : 'Filter publications');
+  document.querySelector('.filters')?.setAttribute('aria-label', chinese ? '筛选论文' : 'Filter publications');
 }
 let saved = null;
 try { saved = localStorage.getItem('homepage-language'); } catch { /* Storage is optional. */ }
@@ -37,6 +47,7 @@ for (const button of filters) {
 const navigation = Array.from(document.querySelectorAll('nav a[href^="#"]'));
 const sections = navigation.map(link => document.querySelector(link.hash));
 function highlightSection() {
+  if (!sections.length) return;
   let active = sections[0];
   const threshold = document.querySelector('.topbar').offsetHeight + 40;
   for (const section of sections) {
