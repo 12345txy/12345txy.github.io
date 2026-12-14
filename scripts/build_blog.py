@@ -1,4 +1,4 @@
-"""Build blog posts, portfolio, shared navigation and legacy redirects.
+"""Build the blog: blog/*.md -> blog/<slug>.html, blog/index.html, and the homepage nav link.
 
 Each note starts with a front-matter block:
 
@@ -72,99 +72,85 @@ def tags_html(tags):
     return "".join(f'<span class="note-tag">{escape(t)}</span>' for t in tags)
 
 
-def page(title, description, body, css_v, extra_head="", section="blog"):
-    # Use the same navigation on the homepage, portfolio, blog and posts.
-    home = (ROOT / "index.html").read_text(encoding="utf-8")
-    header = home[home.index('  <header class="topbar">'):home.index('  </header>') + len('  </header>')]
-    header = re.sub(r'<!-- blog-nav:start -->(.*?)<!-- blog-nav:end -->', lambda m: m[1].strip(), header, flags=re.S)
-    header = header.replace(' data-portfolio', '')
-    header = header.replace('href="#', 'href="../index.html#')
-    header = header.replace('src="assets/', 'src="../assets/').replace('href="assets/', 'href="../assets/')
-    for path in ('portfolio/', 'blog/index.html'):
-        current = ' aria-current="page"' if path.startswith(section + "/") else ''
-        header = header.replace(f'href="{path}"', f'href="../{path}"{current}')
-    return f'''<!doctype html>
-<html lang="en">
+def lang_badge(note):
+    return '<span class="note-lang">中文</span>' if note["lang"] == "zh" else ""
+
+
+def page(title, description, body, lang, prefix, css_v, extra_head="", notes_current=""):
+    return f"""<!doctype html>
+<html lang="{'zh-CN' if lang == 'zh' else 'en'}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="{escape(description, quote=True)}">
   <title>{escape(title)}</title>
-  <link rel="icon" href="../assets/favicon-32.png" type="image/png" sizes="32x32">
-  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="../assets/style.css?v={css_v}">
-  <script defer src="../assets/site.js?v={asset_version('site.js')}"></script>{extra_head}
+  <link rel="icon" href="{prefix}assets/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="{prefix}assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{prefix}assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="{prefix}assets/style.css?v={css_v}">{extra_head}
 </head>
-<body class="{section}-page">
-  <a href="#content" class="skip-link"><span class="en">Skip to content</span><span class="zh">跳到正文</span></a>
-{header}
+<body class="note-page">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="{prefix}index.html"><img class="brand-mark" src="{prefix}assets/favicon.svg" alt="" width="26" height="26">Xinyu Tan</a>
+      <nav aria-label="Main navigation">
+        <a href="{prefix}index.html#about">About</a>
+        <a href="{prefix}index.html#news">News</a>
+        <a href="{prefix}index.html#experience">Experience</a>
+        <a href="{prefix}index.html#publications">Publications</a>
+        <a href="{prefix}index.html#awards">Awards</a>
+        <a href="{prefix}portfolio/">AI Portfolio</a>
+        <a href="{prefix}blog/index.html"{notes_current}>Blog</a>
+      </nav>
+    </div>
+  </header>
 {body}
-  <footer class="wrap foot"><a href="../">← Xinyu Tan</a><span>© Xinyu Tan</span></footer>
+  <footer class="note-footer"><a href="{prefix}index.html">← Xinyu Tan</a><span>© Xinyu Tan</span></footer>
 </body>
 </html>
-'''
+"""
 
 
 def note_page(note, css_v):
     md = markdown.Markdown(extensions=["fenced_code", "tables", "toc", "sane_lists"],
-                           extension_configs={"toc": {"permalink": "#", "permalink_title": "Link", "toc_depth": "2-3"}})
+                           extension_configs={"toc": {"permalink": "#", "permalink_title": ""}})
     content = md.convert(note["body"])
     hl = (f'\n  <link rel="stylesheet" href="{HLJS}/styles/github.min.css" media="(prefers-color-scheme: light)">'
           f'\n  <link rel="stylesheet" href="{HLJS}/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">'
           f'\n  <script defer src="{HLJS}/highlight.min.js" onload="hljs.highlightAll()"></script>')
     draft = '<p class="note-draft">DRAFT · 草稿，未发布</p>' if note["draft"] else ""
-    lang = 'zh-CN' if note['lang'] == 'zh' else 'en'
-    toc = f'''<aside class="contents"><details open><summary><span class="en">On this page</span><span class="zh">文章目录</span></summary>{md.toc}</details></aside>''' if md.toc_tokens else ''
-    body = f'''  <div class="reading-progress" aria-hidden="true"></div>
-  <main id="content" class="wrap reading">
-    <article class="article" lang="{lang}">
-      <a class="article-back" href="index.html">← <span class="en">Blog</span><span class="zh">博客</span></a>
-      {draft}<h1>{escape(note['title'])}</h1>
-      <div class="metadata"><time>{note['date'].isoformat()}</time><span class="en">{reading_minutes(note)} min read</span><span class="zh">约 {reading_minutes(note)} 分钟</span>{tags_html(note['tags'])}</div>
-      <div class="article-body">
+    body = f"""  <main class="article">
+    <p class="article-back"><a href="index.html">← Blog</a></p>
+    {draft}
+    <h1>{escape(note['title'])}</h1>
+    <p class="article-meta"><time datetime="{note['date'].isoformat()}">{note['date'].isoformat()}</time><span>{reading_minutes(note)} min</span>{tags_html(note['tags'])}</p>
+    <div class="article-body">
 {content}
-      </div>
-    </article>
-    {toc}
-  </main>'''
-    return page(f"{note['title']} · Xinyu Tan", note['summary'], body, css_v, hl)
+    </div>
+  </main>"""
+    return page(f"{note['title']} · Xinyu Tan", note["summary"], body, note["lang"], "../", css_v, hl,
+                notes_current=' aria-current="page"')
+
+
+def list_items(notes, href_prefix):
+    return "\n".join(
+        f'<li><time>{n["date"].isoformat()}</time><div><a class="note-title" href="{href_prefix}{n["slug"]}.html">'
+        f'{escape(n["title"])}</a>{lang_badge(n)}<p class="note-summary">{escape(n["summary"])}</p>'
+        f'<p class="note-tags">{tags_html(n["tags"])}</p></div></li>'
+        for n in notes
+    )
 
 
 def index_page(notes, css_v):
-    items = []
-    for note in notes:
-        lang = 'zh-CN' if note['lang'] == 'zh' else 'en'
-        items.append(f'''      <li>
-        <a class="post" href="{note['slug']}.html">
-          <time>{note['date'].isoformat()}</time>
-          <div lang="{lang}">
-            <h2>{escape(note['title'])}</h2>
-            <p>{escape(note['summary'])}</p>
-            <div class="metadata"><span class="en">{reading_minutes(note)} min read</span><span class="zh">约 {reading_minutes(note)} 分钟</span>{tags_html(note['tags'])}</div>
-          </div>
-          <svg aria-hidden="true"><use href="../assets/ui.svg#diagonal"/></svg>
-        </a>
-      </li>''')
-    posts = "\n".join(items)
-    body = f'''  <main class="wrap notebook" id="content">
-    <div class="page-title">
-      <h1><span class="en">Blog</span><span class="zh">博客</span></h1>
-      <p><span class="en">Field notes on training, serving and evaluating language models.</span><span class="zh">记录大模型训练、推理部署和评测中的工程实践。</span></p>
-    </div>
+    body = f"""  <main class="article">
+    <h1>Blog</h1>
+    <p class="article-meta">Lessons from training, serving and evaluating LLMs. 实习中踩过的坑与工程经验。<span>{len(notes)} {'post' if len(notes) == 1 else 'posts'}</span></p>
     <ul class="notes-list">
-{posts}
+{list_items(notes, '')}
     </ul>
-  </main>'''
-    return page("Blog · Xinyu Tan", "Blog posts by Xinyu Tan.", body, css_v)
-
-
-def build_portfolio(css_v):
-    body = (ROOT / "scripts" / "portfolio.html").read_text(encoding="utf-8").rstrip()
-    html = page("AI Portfolio · 个人AI作品集 · Xinyu Tan", "Interactive 3D works by Xinyu Tan, including Peking University’s West Gate in autumn.", body, css_v, section="portfolio")
-    target = ROOT / "portfolio" / "index.html"
-    target.parent.mkdir(exist_ok=True)
-    target.write_text(html, encoding="utf-8")
+  </main>"""
+    return page("Blog · Xinyu Tan", "Blog posts by Xinyu Tan.", body, "en", "../", css_v,
+                notes_current=' aria-current="page"')
 
 
 def redirect_page(target):
@@ -213,12 +199,6 @@ def main():
     shown = sorted((n for n in notes if include_drafts or not n["draft"]), key=lambda n: n["date"], reverse=True)
     css_v = asset_version("style.css")
 
-    home = ROOT / "index.html"
-    html = home.read_text(encoding="utf-8")
-    nav = ('<a href="blog/index.html"><span class="en">Blog</span><span class="zh">博客</span></a>'
-           if shown else "")
-    home.write_text(replace_block(html, "blog-nav", nav), encoding="utf-8")
-    build_portfolio(css_v)
     keep = {"index.html"}
     for note in shown:
         out = NOTES / f"{note['slug']}.html"
@@ -230,6 +210,11 @@ def main():
     (NOTES / "index.html").write_text(index_page(shown, css_v), encoding="utf-8")
     write_legacy_redirects(shown)
 
+    home = ROOT / "index.html"
+    html = home.read_text(encoding="utf-8")
+    nav = ('<a href="blog/index.html"><span class="en">Blog</span><span class="zh">博客</span></a>'
+           if shown else "")
+    home.write_text(replace_block(html, "blog-nav", nav), encoding="utf-8")
     print(f"blog: {len(shown)} built ({sum(n['draft'] for n in shown)} drafts), {len(notes)} sources")
 
 

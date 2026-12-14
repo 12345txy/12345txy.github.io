@@ -8,7 +8,6 @@ on:
       - scripts/update_citations.py
       - scripts/render_publications.py
       - scripts/build_blog.py
-      - scripts/portfolio.html
       - data/publications.json
       - index.html
       - assets/**
@@ -48,7 +47,7 @@ jobs:
           python3 scripts/build_blog.py
       - name: Save refreshed snapshot
         run: |
-          git add data/publications.json index.html blog notes portfolio/index.html
+          git add data/publications.json index.html blog notes
           if ! git diff --cached --quiet; then
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

@@ -45,14 +45,14 @@ def paper_html(paper):
     if paper.get("venueNote"):
         venue += f'<span class="venue-note">{bilingual(paper["venueNote"]["en"], paper["venueNote"]["zh"])}</span>'
 
-    links = [f'<a class="pl" href="{url}"><svg aria-hidden="true"><use href="assets/ui.svg#paper"/></svg>arXiv</a>']
+    links = [f'<a class="pl" href="{url}"><svg aria-hidden="true"><use href="#paper"/></svg>arXiv</a>']
     for link in paper["links"]:
         label = link["label"]
         if label not in LINK_LABELS:
             continue
         icon = LINK_ICONS[label]
         links.append(
-            f'<a class="pl" href="{escape(link["url"], quote=True)}"><svg aria-hidden="true"><use href="assets/ui.svg#{icon}"/></svg>{LINK_LABELS[label]}</a>'
+            f'<a class="pl" href="{escape(link["url"], quote=True)}"><svg aria-hidden="true"><use href="#{icon}"/></svg>{LINK_LABELS[label]}</a>'
         )
     stat = paper["citations"]
     count = stat["count"]
@@ -68,13 +68,12 @@ def paper_html(paper):
     featured = " featured" if paper.get("featured") else ""
     summary = paper.get("summary", {})
     return f'''<article class="paper{featured}" data-tags="{' '.join(tags)}">
-  <a class="thumb" href="assets/{slug}.webp" aria-haspopup="dialog" aria-label="View figure · {title}"><img src="assets/{slug}.webp" loading="lazy" alt=""><svg aria-hidden="true"><use href="assets/ui.svg#expand"/></svg></a>
+  <a class="thumb" href="{url}" aria-label="{title}"><img src="assets/{slug}.webp" loading="lazy" alt=""></a>
   <div class="paper-body">
-    <p class="paper-info">{venue}{role}</p>
     <h3><a href="{url}">{title}</a></h3>
     <p class="authors">{authors}</p>
     <p class="summary">{bilingual(summary.get("en", ""), summary.get("zh", ""))}</p>
-    <p class="paper-foot">{''.join(links)}</p>
+    <p class="paper-foot">{venue}{''.join(links)}{role}</p>
   </div>
 </article>'''
 
@@ -120,7 +119,7 @@ def main():
         + f' · <a href="https://openalex.org/">OpenAlex</a> {checked}'
         + " · " + bilingual("* equal contribution", "* 共同一作") + "</p>"
     )
-    stat = f'<b>{count}</b>{bilingual("Citations · OpenAlex", "总被引 · OpenAlex")}'
+    stat = f'<b>{count}</b>{bilingual("citations", "总被引")}'
     path = PUBLIC / "index.html"
     html = path.read_text()
     html = replace_block(html, "citation-summary", summary)
