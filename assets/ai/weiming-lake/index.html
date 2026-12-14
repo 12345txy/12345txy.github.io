@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>湖光塔影 · 未名湖与博雅塔</title>
+    <link rel="icon" href="../../favicon.svg" type="image/svg+xml" />
+    <meta
+      name="description"
+      content="Explore Weiming Lake and Boya Pagoda at Peking University in 3D, from the stone boat to the lakeside inscription, by day or night."
+    />
+    <meta
+      property="og:image"
+      content="https://12345txy.github.io/assets/ai/weiming-lake/cover.webp"
+    />
+    <link rel="modulepreload" href="./vendor.js" />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: #dce6eb;
+        color: #fff;
+        font:
+          15px/1.4 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          'PingFang SC',
+          'Microsoft YaHei',
+          sans-serif;
+        -webkit-tap-highlight-color: transparent;
+      }
+      canvas,
+      #fallback,
+      .shade,
+      #busy {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      canvas {
+        touch-action: none;
+        cursor: grab;
+      }
+      canvas:active {
+        cursor: grabbing;
+      }
+      #fallback {
+        object-fit: cover;
+        object-position: 58% center;
+        z-index: 1;
+      }
+      .shade {
+        pointer-events: none;
+        background: linear-gradient(#0d23385c, transparent 20%, transparent 76%, #10263380);
+        z-index: 2;
+      }
+      header,
+      footer,
+      #busy {
+        position: fixed;
+        z-index: 3;
+        user-select: none;
+      }
+      header {
+        inset: calc(25px + env(safe-area-inset-top)) 3.2% auto;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        pointer-events: none;
+      }
+      h1 {
+        font-size: clamp(22px, 2.2vw, 32px);
+        font-weight: 600;
+        letter-spacing: 0.09em;
+        margin: 4px 0 0;
+        text-shadow: 0 2px 9px #0006;
+      }
+      small {
+        font-size: 11px;
+        letter-spacing: 0.23em;
+        font-weight: 520;
+        text-shadow: 0 1px 6px #0008;
+      }
+      button {
+        color: #24363a;
+        line-height: 1;
+        cursor: pointer;
+        border: 0;
+        background: none;
+        padding: 0;
+        font: inherit;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        white-space: nowrap;
+        min-height: 40px;
+        transition:
+          background-color 0.2s,
+          color 0.2s;
+        border-radius: 6px;
+      }
+      button[hidden] {
+        display: none;
+      }
+      button:hover {
+        background: #e5ebea;
+      }
+      button:focus-visible,
+      canvas:focus-visible {
+        outline: 3px solid #efac49;
+        outline-offset: 3px;
+      }
+      .tools,
+      nav {
+        display: flex;
+        pointer-events: auto;
+        gap: 2px;
+        background: #ffffffed;
+        border: 1px solid #ffffff90;
+        box-shadow: 0 3px 21px #0f2f431a;
+        backdrop-filter: blur(16px);
+        border-radius: 11px;
+        padding: 4px;
+      }
+      .tools button {
+        min-width: 40px;
+        font-size: 14px;
+      }
+      .tools button:first-child {
+        padding-inline: 10px;
+      }
+      svg {
+        width: 19px;
+        height: 19px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      footer {
+        bottom: calc(23px + env(safe-area-inset-bottom));
+        left: 50%;
+        transform: translateX(-50%);
+        text-align: center;
+        display: flex;
+        align-items: center;
+        flex-direction: column;
+        gap: 13px;
+        pointer-events: none;
+      }
+      .hints {
+        font-size: 12px;
+        text-shadow: 0 1px 4px #0009;
+        letter-spacing: 0.08em;
+        white-space: nowrap;
+      }
+      nav button {
+        padding-inline: 17px;
+        height: 41px;
+        font-size: 14px;
+        font-weight: 550;
+        letter-spacing: 0.035em;
+      }
+      button[aria-pressed='true'] {
+        color: white;
+        background: #962b32;
+      }
+      #busy {
+        display: flex;
+        justify-content: center;
+        align-items: flex-end;
+        padding: 0 0 6vh;
+        pointer-events: none;
+        background: #0001;
+      }
+      #busy span {
+        background: #fffffff2;
+        color: #24363a;
+        padding: 11px 19px;
+        border-radius: 9px;
+        font-size: 14px;
+        box-shadow: 0 5px 14px #0002;
+      }
+      body:not(.ready) footer,
+      body:not(.ready) .tools,
+      .ready #busy,
+      .ready #fallback,
+      #day,
+      .night #moon,
+      .mobile {
+        display: none;
+      }
+      .night #day {
+        display: block;
+      }
+      @media (max-width: 660px) {
+        header {
+          top: calc(19px + env(safe-area-inset-top));
+          left: 4%;
+          right: 4%;
+        }
+        small {
+          font-size: 10px;
+        }
+        h1 {
+          font-size: 20px;
+        }
+        .tools {
+          padding: 2px;
+        }
+        .tools button {
+          min-width: 34px;
+          min-height: 37px;
+        }
+        .tools button:first-child {
+          padding-inline: 5px;
+        }
+        .tools span,
+        .desk {
+          display: none;
+        }
+        .mobile {
+          display: inline;
+        }
+        footer {
+          width: 100%;
+          gap: 10px;
+          bottom: calc(16px + env(safe-area-inset-bottom));
+        }
+        .hints {
+          font-size: 11px;
+        }
+        nav {
+          width: min(96vw, 475px);
+          justify-content: space-around;
+          gap: 1px;
+        }
+        nav button {
+          flex: 1;
+          padding-inline: 2px;
+          font-size: clamp(10px, 3.05vw, 14px);
+          letter-spacing: 0;
+          min-height: 42px;
+        }
+        .tools svg {
+          width: 17px;
+        }
+      }
+      @media (max-height: 500px) {
+        header {
+          top: 12px;
+        }
+        footer {
+          bottom: 10px;
+        }
+        h1 {
+          font-size: 20px;
+        }
+        .hints,
+        small {
+          display: none;
+        }
+        nav button {
+          height: 35px;
+          min-height: 35px;
+        }
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      #back {
+        display: grid;
+        place-items: center;
+        pointer-events: auto;
+        width: 42px;
+        height: 42px;
+        flex: none;
+        border-radius: 50%;
+        color: #24363a;
+        background: #ffffffed;
+        box-shadow: 0 3px 21px #0f2f431a;
+      }
+      #back:hover {
+        background: #fff;
+      }
+      #back:focus-visible {
+        outline: 3px solid #efac49;
+        outline-offset: 3px;
+      }
+      :lang(en) h1,
+      :lang(en) .hints,
+      :lang(en) nav button {
+        letter-spacing: 0;
+      }
+      #busy span {
+        max-width: 90vw;
+        text-align: center;
+      }
+      @media (max-width: 740px) {
+        .brand {
+          gap: 9px;
+        }
+        #back {
+          width: 36px;
+          height: 36px;
+        }
+        html:lang(en) h1 {
+          font-size: 18px;
+          max-width: calc(92vw - 168px);
+        }
+        html:lang(en) small {
+          font-size: 10px;
+          letter-spacing: 0.04em;
+        }
+        html:lang(en) nav {
+          width: min(96vw, 500px);
+          justify-content: space-around;
+        }
+        html:lang(en) nav button {
+          font-size: clamp(11px, 3.02vw, 14px);
+          padding-inline: 2px;
+        }
+      }
+      @media (max-width: 376px) {
+        h1 {
+          font-size: 16px;
+        }
+        html:lang(en) h1 {
+          font-size: 15px;
+        }
+        .tools button {
+          min-width: 30px;
+        }
+        .brand {
+          gap: 6px;
+        }
+        small {
+          font-size: 9px;
+          letter-spacing: 0.04em;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="view" aria-label="可拖动和缩放的未名湖与博雅塔三维模型" tabindex="0"></canvas>
+    <img id="fallback" src="cover.webp" alt="秋日的未名湖与博雅塔，湖面上有塔的倒影" />
+    <div class="shade"></div>
+    <header>
+      <div class="brand">
+        <a
+          id="back"
+          href="../../../portfolio/"
+          aria-label="返回个人AI作品集"
+          title="返回个人AI作品集"
+          ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7 7-7-7 7-7" /></svg
+        ></a>
+        <div>
+          <small>北京大学　·　燕园金秋</small>
+          <h1>未名湖与博雅塔</h1>
+        </div>
+      </div>
+      <div class="tools">
+        <button id="light" aria-label="切换至夜景" title="切换昼夜" aria-pressed="false">
+          <svg id="moon" viewBox="0 0 24 24">
+            <path d="M20.6 14A9 9 0 0 1 10 3.4a9 9 0 1 0 10.6 10.6Z" />
+            <path d="M17 3v5m-2.5-2.5h5M21 9v2m-1-1h2" /></svg
+          ><svg id="day" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="4" />
+            <path
+              d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"
+            /></svg
+          ><span>夜景</span>
+        </button>
+        <button id="reset" title="回到湖畔" aria-label="回到湖畔">
+          <svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1.8 7.4M4 4v6h6" /></svg>
+        </button>
+        <button id="full" title="全屏" aria-label="全屏">
+          <svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" /></svg>
+        </button>
+      </div>
+    </header>
+    <footer>
+      <nav aria-label="观赏位置">
+        <button aria-pressed="true">湖光塔影</button><button>博雅塔</button><button>密檐细部</button
+        ><button>湖心石舫</button><button>全湖鸟瞰</button><button>湖畔题石</button>
+      </nav>
+      <div class="hints">
+        <span class="desk">拖动旋转　·　滚轮缩放　·　右键平移　·　数字键 1–6 切换视角</span
+        ><span class="mobile">单指旋转　·　双指缩放或平移</span>
+      </div>
+    </footer>
+    <div id="busy" role="status"><span>正在载入湖岸与塔影…</span></div>
+    <script>
+      let chinese = navigator.language.startsWith('zh');
+      try {
+        const language = localStorage.getItem('homepage-language');
+        if (language) chinese = language === 'zh-CN';
+        else if (document.referrer.startsWith(location.origin + '/')) chinese = false;
+      } catch {}
+      if (!chinese) {
+        document.documentElement.lang = 'en';
+        document.title = 'Weiming Lake and Boya Pagoda · Peking University';
+        const copy = {
+          small: 'Peking University',
+          h1: 'Weiming Lake and Boya Pagoda',
+          '#busy span': 'Loading the lake and pagoda…',
+          '.desk': 'Drag to rotate · Scroll to zoom · Right-drag to pan · Keys 1–6 for views',
+          '.mobile': 'Drag to rotate · Pinch to zoom · Two fingers to pan',
+        };
+        for (const [selector, label] of Object.entries(copy))
+          document.querySelector(selector).textContent = label;
+        const views = ['Lake', 'Pagoda', 'Eaves', 'Boat', 'Aerial', 'Stone'];
+        document.querySelectorAll('nav button').forEach((el, i) => (el.textContent = views[i]));
+        const labels = {
+          '#back': 'Back to AI Portfolio',
+          '#reset': 'Return to the lakeshore',
+          '#full': 'Full screen',
+          '#light': 'Switch to night',
+          '#view': 'Interactive 3D view of Weiming Lake and Boya Pagoda',
+          nav: 'Camera views',
+        };
+        for (const [selector, label] of Object.entries(labels)) {
+          const el = document.querySelector(selector);
+          el.setAttribute('aria-label', label);
+          if (el.title) el.title = label;
+        }
+        document.getElementById('fallback').alt = 'Boya Pagoda reflected in Weiming Lake in autumn';
+      }
+      function showPoster(e) {
+        console.warn(e);
+        document.body.classList.remove('ready');
+        document.querySelector('#busy span').textContent = chinese
+          ? '三维场景未能载入，当前显示作品渲染图。'
+          : 'The 3D scene could not load. Showing the rendered preview.';
+      }
+      import('./viewer.js').then((module) => module.init(chinese, showPoster)).catch(showPoster);
+    </script>
+    <noscript
+      ><style>
+        #busy {
+          display: none;
+        }
+      </style></noscript
+    >
+  </body>
+</html>
