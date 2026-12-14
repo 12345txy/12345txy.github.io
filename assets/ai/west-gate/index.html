@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>北京大学西校门 · 燕园秋色 · Astra 6.3</title>
+    <link rel="icon" href="../../favicon.svg" type="image/svg+xml" />
+    <meta
+      name="description"
+      content="Explore Peking University’s West Gate in autumn. An interactive 3D model created with Astra 6.3."
+    />
+    <meta property="og:image" content="https://12345txy.github.io/assets/ai/west-gate/cover.webp" />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        overflow: hidden;
+        width: 100%;
+        height: 100%;
+        background: #eee9df;
+        color: #372f27;
+        font-family: -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      }
+      body {
+        background: radial-gradient(ellipse at 53% 37%, #fffdf6 0%, #f6f2ea 47%, #e6dfd2 98%);
+      }
+      canvas#view,
+      main {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        outline: 0;
+      }
+      canvas#view {
+        touch-action: none;
+        cursor: grab;
+      }
+      canvas#view:active {
+        cursor: grabbing;
+      }
+      header,
+      footer,
+      .views,
+      .actions,
+      .brand,
+      button {
+        display: flex;
+        align-items: center;
+      }
+      header,
+      footer {
+        pointer-events: none;
+        position: absolute;
+        left: 0;
+        width: 100%;
+        justify-content: space-between;
+        z-index: 3;
+      }
+      header {
+        padding: clamp(16px, 3.4vw, 48px) clamp(18px, 4vw, 64px);
+        top: 0;
+        align-items: flex-start;
+        background: linear-gradient(to bottom, #f2ede290, transparent);
+      }
+      .brand {
+        gap: 16px;
+      }
+      h1 {
+        font:
+          600 clamp(22px, 2.25vw, 34px) / 1.26 'Songti SC',
+          'STSong',
+          'Noto Serif CJK SC',
+          serif;
+        letter-spacing: 0.115em;
+        margin: 0;
+        text-shadow: 0 1px 8px #fffcf2;
+      }
+      .en {
+        font:
+          500 10px/1.25 Georgia,
+          serif;
+        letter-spacing: 0.23em;
+        margin-top: 6px;
+        color: #806d59;
+      }
+      button {
+        border: 0;
+        background: transparent;
+        white-space: nowrap;
+        cursor: pointer;
+        justify-content: center;
+        font-family: inherit;
+        font-size: 14px;
+        letter-spacing: 0.05em;
+        color: inherit;
+        gap: 7px;
+        height: 40px;
+        padding: 0 19px;
+        transition:
+          background 0.18s,
+          color 0.18s,
+          transform 0.18s;
+        border-radius: 30px;
+        pointer-events: auto;
+      }
+      button:focus-visible {
+        outline: 2px solid #a64230;
+        outline-offset: 3px;
+      }
+      button:hover {
+        background: #dccfb968;
+      }
+      button:active {
+        transform: scale(0.96);
+      }
+      button[aria-pressed='true'] {
+        background: #8d3025;
+        color: #fff8e6;
+      }
+      svg {
+        height: 18px;
+        width: 18px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.55;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+      }
+      .actions,
+      .views {
+        pointer-events: auto;
+        gap: 4px;
+        border-radius: 38px;
+        padding: 5px;
+        background: #fffdf6dc;
+        border: 1px solid #b5956d42;
+        box-shadow:
+          0 5px 25px #49372a0e,
+          0 1px 3px #613d1b09;
+        backdrop-filter: blur(12px);
+      }
+      .actions button {
+        padding: 0 14px;
+        font-size: 13px;
+      }
+      #fs {
+        padding: 0;
+        width: 40px;
+      }
+      .sep {
+        width: 1px;
+        height: 17px;
+        background: #dacebc;
+        margin: 0 3px;
+      }
+      footer {
+        bottom: max(env(safe-area-inset-bottom), 26px);
+        flex-direction: column;
+        gap: 13px;
+      }
+      .hints {
+        color: #726556;
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        display: flex;
+        gap: 18px;
+        text-shadow: 0 0 8px #fffefa;
+      }
+      .hints span + span:before {
+        content: '·';
+        margin-right: 18px;
+      }
+      #busy {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: #f5f1e9;
+        color: #8d3025;
+        transition: opacity 0.4s;
+        z-index: 4;
+        text-align: center;
+        gap: 20px;
+        font:
+          500 18px 'Songti SC',
+          serif;
+        letter-spacing: 0.24em;
+      }
+      #busy:before {
+        content: '';
+        height: 28px;
+        width: 28px;
+        border-radius: 50%;
+        border: 2px solid #962b201b;
+        border-top-color: #962b20;
+        animation: rotate 1.4s linear infinite;
+      }
+      @keyframes rotate {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      #failed {
+        display: none;
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+      body.fail #failed {
+        display: block;
+      }
+      body.fail .actions,
+      body.fail .views,
+      body.fail .hints {
+        display: none;
+      }
+      #problem {
+        display: none;
+      }
+      body.fail #problem {
+        display: block;
+        max-width: 90%;
+        font-size: 13px;
+        color: #544e44;
+        background: #fffefaeb;
+        padding: 9px;
+      }
+      @media (max-width: 690px), (max-height: 480px) {
+        header {
+          padding: 17px;
+        }
+        .brand {
+          gap: 10px;
+        }
+        h1 {
+          font-size: 21px;
+          letter-spacing: 0.055em;
+        }
+        .en {
+          font-size: 8px;
+          letter-spacing: 0.146em;
+          margin-top: 3px;
+        }
+        .views {
+          gap: 0;
+          padding: 4px;
+        }
+        .views button {
+          font-size: 13px;
+          height: 38px;
+          padding: 0 clamp(10px, 3.6vw, 16px);
+        }
+        .actions {
+          padding: 3px;
+          gap: 1px;
+        }
+        .actions button {
+          padding: 0 11px;
+          height: 38px;
+        }
+        .actions span {
+          display: none;
+        }
+        .sep {
+          margin: 0 1px;
+        }
+        .hints {
+          gap: 9px;
+          font-size: 11px;
+        }
+        .hints span + span:before {
+          margin-right: 9px;
+        }
+        footer {
+          bottom: max(20px, env(safe-area-inset-bottom));
+        }
+      }
+      @media (max-width: 375px) {
+        .actions button,
+        #fs {
+          padding: 0;
+          width: 31px;
+        }
+        h1 {
+          font-size: 17px;
+        }
+        .en {
+          font-size: 7px;
+        }
+        .views button {
+          padding: 0 11px;
+        }
+        header {
+          padding: 14px 10px;
+        }
+      }
+      @media (max-height: 520px) {
+        .hints {
+          display: none;
+        }
+        footer {
+          bottom: 10px;
+        }
+        header {
+          padding: 11px 16px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+
+      body.detail header {
+        background: linear-gradient(180deg, #f6f1e8ee 0%, #f6f1e8bb 50%, #f6f1e800 100%);
+      }
+      body.detail .hints {
+        color: #493a2b;
+        background: #fffdf5dd;
+        padding: 4px 12px;
+        border-radius: 20px;
+      }
+      body.detail footer {
+        gap: 7px;
+        bottom: max(env(safe-area-inset-bottom), 22px);
+      }
+      body.detail .en {
+        color: #493825;
+      }
+      @media (max-height: 520px) {
+        body.detail footer {
+          bottom: 10px;
+        }
+      }
+
+      #back {
+        pointer-events: auto;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        background: #fffcf4dd;
+        color: #65382e;
+        border: 1px solid #b5956d55;
+        width: 42px;
+        height: 42px;
+        flex: none;
+      }
+      #back:hover {
+        background: #fff;
+      }
+      header {
+        z-index: 5;
+      }
+      #busy {
+        background: #f5f1e9 url('cover.webp') center / contain no-repeat;
+        justify-content: flex-end;
+        padding-bottom: 6vh;
+        letter-spacing: 0.05em;
+      }
+      #busy::before {
+        display: none;
+      }
+      #busy span {
+        font:
+          500 14px/1.5 -apple-system,
+          BlinkMacSystemFont,
+          sans-serif;
+        background: #fffcf4ef;
+        border-radius: 30px;
+        padding: 10px 20px;
+      }
+      .en {
+        font-size: 12px;
+        letter-spacing: 0.13em;
+      }
+      :lang(en) .hints {
+        letter-spacing: 0;
+      }
+      @media (max-width: 740px) {
+        #back {
+          width: 36px;
+          height: 36px;
+        }
+        .brand {
+          gap: 8px;
+        }
+        .en {
+          font-size: 10px;
+          letter-spacing: 0.07em;
+        }
+        h1 {
+          font-size: 18px;
+          letter-spacing: 0.02em;
+        }
+        .views {
+          max-width: calc(100vw - 12px);
+        }
+        html[lang='en'] .views button {
+          font-size: 12px;
+          padding: 0 clamp(7px, 2.8vw, 15px);
+          letter-spacing: 0;
+        }
+      }
+      @media (max-width: 375px) {
+        .en {
+          font-size: 9px;
+        }
+        h1 {
+          font-size: 16px;
+        }
+        .hints {
+          font-size: 10px;
+        }
+        html[lang='en'] .views button {
+          padding: 0 7px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main aria-label="北京大学西校门三维模型">
+      <canvas id="view" aria-label="拖动旋转，滚轮缩放，右键平移，双击可对准建筑细节"></canvas>
+      <img id="failed" alt="北京大学西校门秋景模型渲染图" src="cover.webp" />
+      <header>
+        <div class="brand">
+          <a
+            id="back"
+            href="../../../#ai-portfolio"
+            title="返回个人AI作品集"
+            aria-label="返回个人AI作品集"
+            ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7 7-7-7 7-7" /></svg
+          ></a>
+          <div>
+            <h1>北京大学西校门</h1>
+            <div class="en">WEST GATE &nbsp; / &nbsp; Astra 6.3</div>
+          </div>
+        </div>
+        <div class="actions">
+          <button id="door" aria-label="切换门扇开合" title="三门全开">
+            <svg viewBox="0 0 24 24">
+              <path d="M2 21h20M4 21V4h16v17M4 4l7 3v14M20 4l-6 3v14M8.5 13v1M16.5 13v1" /></svg
+            ><span>开合门扇</span>
+          </button>
+          <button id="tree" aria-label="显示或隐藏秋景" title="隐藏秋景">
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M12 22v-8M12 17 5 13C.5 10 3.5 4 7 5Q9 1 12 4Q15 1 17 5C21 4 23.5 10 19 13L12 17ZM12 16l5-8M12 16 7 8"
+              /></svg
+            ><span>隐藏秋景</span>
+          </button>
+          <i class="sep"></i
+          ><button id="fs" aria-label="切换全屏" title="全屏">
+            <svg viewBox="0 0 24 24"><path d="M3 9V4h5M16 4h5v5M21 15v5h-5M8 20H3v-5" /></svg>
+          </button>
+        </div>
+      </header>
+      <footer>
+        <nav class="views" aria-label="观赏视角">
+          <button data-pose="0" aria-pressed="true">全景</button
+          ><button data-pose="1" aria-pressed="false">正面</button
+          ><button data-pose="2" aria-pressed="false">屋顶</button
+          ><button data-pose="3" aria-pressed="false">匾额</button
+          ><button data-pose="4" aria-pressed="false">石狮</button>
+        </nav>
+        <div class="hints" id="hints">
+          <span>拖动旋转</span><span>滚轮缩放</span><span>双击聚焦</span>
+        </div>
+        <div id="problem">三维视图未能载入，当前显示作品渲染图。</div>
+      </footer>
+      <div id="busy" role="status"><span>正在载入三维模型…</span></div>
+    </main>
+
+    <script>
+      let chinese = navigator.language.startsWith('zh');
+      try {
+        const saved = localStorage.getItem('homepage-language');
+        if (saved) chinese = saved === 'zh-CN';
+        else if (document.referrer.startsWith(location.origin + '/')) chinese = false;
+      } catch {}
+      if (!chinese) {
+        document.documentElement.lang = 'en';
+        document.title = 'West Gate · Peking University · Astra 6.3';
+        const labels = {
+          h1: 'West Gate',
+          '.en': 'PEKING UNIVERSITY  /  Astra 6.3',
+          '#door span': 'Doors',
+          '#tree span': 'Hide autumn',
+          '#busy span': 'Loading the 3D model…',
+          '#problem': 'The 3D model could not load. Showing the rendered preview.',
+        };
+        for (const [key, value] of Object.entries(labels))
+          document.querySelector(key).textContent = value;
+        document
+          .querySelectorAll('.views button')
+          .forEach((b, i) => (b.textContent = ['Overview', 'Front', 'Roof', 'Plaque', 'Lion'][i]));
+        document
+          .querySelectorAll('.hints span')
+          .forEach(
+            (b, i) => (b.textContent = ['Drag to rotate', 'Scroll to zoom', 'Double-click to focus'][i]),
+          );
+        const accessible = {
+          '#back': 'Back to AI Portfolio',
+          '#door': 'Open all gates',
+          '#tree': 'Hide autumn',
+          '#fs': 'Full screen',
+          main: 'West Gate in 3D',
+          '#view': 'Drag to rotate, scroll to zoom, right-drag to pan, double-click to focus',
+          nav: 'Camera views',
+        };
+        for (const [key, label] of Object.entries(accessible)) {
+          const el = document.querySelector(key);
+          el.setAttribute('aria-label', label);
+          if (el.title) el.title = label;
+        }
+        document.getElementById('failed').alt = 'The West Gate of Peking University in autumn';
+      }
+      function showPoster(error) {
+        console.warn(error);
+        document.body.classList.add('fail');
+        document.getElementById('busy')?.remove();
+      }
+      import('./viewer.js').then((module) => module.init(chinese)).catch(showPoster);
+    </script>
+    <noscript
+      ><style>
+        .actions,
+        footer,
+        #busy span {
+          display: none;
+        }
+      </style></noscript
+    >
+  </body>
+</html>

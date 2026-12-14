@@ -99,6 +99,7 @@ def page(title, description, body, lang, prefix, css_v, extra_head="", notes_cur
         <a href="{prefix}index.html#experience">Experience</a>
         <a href="{prefix}index.html#publications">Publications</a>
         <a href="{prefix}index.html#awards">Awards</a>
+        <a href="{prefix}index.html#ai-portfolio">AI Portfolio</a>
         <a href="{prefix}blog/index.html"{notes_current}>Blog</a>
       </nav>
     </div>
