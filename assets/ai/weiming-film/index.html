@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>From Weiming to the Unknown · 从未名，到未知 · Xinyu Tan</title>
+  <meta name="description" content="An independent 22-second concept film set at Peking University. 从未名，到未知，一部以北京大学为主题的非官方 AI 概念短片。">
+  <meta property="og:title" content="从未名，到未知 · From Weiming to the Unknown">
+  <meta property="og:image" content="https://12345txy.github.io/assets/ai/weiming-film/cover.webp">
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../style.css?v=4fa9a6f5c0">
+  <script defer src="../../site.js?v=9cfd4cbe93"></script>
+  <style>
+    .film { max-width: 1040px; padding-top: clamp(16px, 4vh, 40px); }
+    .film nav { margin: 0 0 18px; justify-content: space-between; align-items: center; }
+    .film nav a { color: var(--accent); padding-left: 0; }
+    video { width: 100%; height: auto; aspect-ratio: 16 / 9; display: block; background: #070a10; border-radius: var(--radius); }
+    .film h1 { margin: 22px 0 6px; font-size: clamp(23px, 4vw, 30px); }
+    .film p { color: var(--muted); font-size: 14px; }
+    .film details { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); }
+    .film summary { cursor: pointer; color: var(--venue); font-size: 14px; font-weight: 550; }
+    .film details p { margin-top: 10px; max-width: 75ch; }
+    @media (orientation: landscape) and (max-height: 540px) {
+      .film { padding-top: 8px; }
+      .film nav { margin-bottom: 6px; }
+      video { max-height: calc(100svh - 56px); }
+    }
+  </style>
+</head>
+<body>
+  <main class="article film">
+    <nav aria-label="Main navigation">
+      <a href="../../../portfolio/">← <span class="en">AI Portfolio</span><span class="zh">个人AI作品集</span></a>
+      <button class="locale" id="language" type="button" aria-label="切换到中文">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
+        <span class="en">中文</span><span class="zh">EN</span>
+      </button>
+    </nav>
+    <video controls playsinline preload="metadata" width="1280" height="720" poster="cover.webp" aria-labelledby="title">
+      <source src="film.mp4" type="video/mp4">
+      <track kind="subtitles" src="en.vtt" srclang="en" label="English">
+      <a href="film.mp4"><span class="en">Open the film</span><span class="zh">打开短片</span> (MP4)</a>
+    </video>
+    <h1 id="title"><span class="en">From Weiming to the Unknown</span><span class="zh">从未名，到未知</span></h1>
+    <p><span class="en">An unofficial AI concept film about Peking University · 22 seconds · Original score</span><span class="zh">北京大学非官方 AI 概念短片 · 22 秒 · 原创配乐</span></p>
+    <details>
+      <summary><span class="en">Film notes and credits</span><span class="zh">创作与署名</span></summary>
+      <p class="en">A turning page gives way to a folding fan. A bicycle wheel becomes the arch of a bridge. The film follows these curves from Weiming Lake to the stars, combining campus photography, AI imagery and animation drawn in code.</p>
+      <p class="zh">翻开的书页接上扇面，转动的车轮接上桥拱。短片沿着这些弧线，从未名湖望向星空。画面结合校园摄影、AI 生成图像和程序动画。</p>
+      <p><span class="en">Campus photographs and visual references from Peking University’s campus gallery</span><span class="zh">校园摄影及画面参考选自北京大学「燕园特写」</span> ·
+        <a href="https://www.pku.edu.cn/Uploads/Picture/2025/01/21/s678f5d3c066cc.jpg">朱成轩</a> ·
+        <a href="https://www.pku.edu.cn/Uploads/Picture/2024/09/02/s66d586c4532a4.jpg">张灵馨</a> ·
+        <a href="https://www.pku.edu.cn/Uploads/Picture/2026/01/08/s695f17787242f.jpg">隋雪纯</a> ·
+        <a href="https://www.pku.edu.cn/Uploads/Picture/2023/10/30/s653f6c044b872.jpg">林飞宇</a>
+      </p>
+      <p><span class="en">University emblem and wordmark from</span><span class="zh">校徽及校名取自</span> <a href="https://www.pku.edu.cn/"><span class="en">Peking University</span><span class="zh">北京大学官网</span></a> · <span class="en">Editing inspired by</span><span class="zh">剪辑灵感来自</span> <a href="https://www.youtube.com/watch?v=1f13Bl1sYkw">Introducing Claude Opus 5.5</a></p>
+    </details>
+  </main>
+</body>
+</html>
